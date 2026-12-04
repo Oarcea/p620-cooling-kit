@@ -313,6 +313,14 @@ sudo apt install python3-venv && python3 -m venv ~/torch-p100
 sudo PY=$HOME/torch-p100/bin/python bash 5-tests/p620_gpu_fan_map.sh                       # must say MAPPING OK
 ```
 
+**3b. Keep automatic updates away from the NVIDIA driver.** An unattended driver update leaves the old
+kernel module loaded, so `nvidia-smi` fails ("Driver/library version mismatch") until a reboot and the
+P100 fans sit at the `NO TEMP` failsafe (happened on 4 Dec 2026). Update the driver by hand and reboot instead:
+
+```bash
+sudo install -m 0644 3-fans/51p620-no-nvidia-autoupdate /etc/apt/apt.conf.d/
+```
+
 **4. Stress test** (runs as your user):
 
 ```bash
@@ -644,7 +652,7 @@ Summary:
 | `sensors` has no `nct6686-isa-0a20` | `lsmod \| grep nct6687`; `dmesg \| grep -i -E 'nct66\|resource conflict'`. "ACPI resource conflict" means the kernel parameter is missing (§5b). Module missing means DKMS didn't build for this kernel: `dkms status`, then `sudo dkms autoinstall`. |
 | `nct6683` loaded instead | `/etc/modprobe.d/nct6687.conf` must blacklist it, then reboot |
 | p620-fans won't start | `journalctl -u p620-fans -b`; usually the hwmon device is missing (see above) |
-| P100 fans at 100 % all the time, log says `NO TEMP` | `nvidia-smi` is failing or a P100 is missing. Check `nvidia-smi -L`. A P100 that doesn't enumerate usually comes back after reseating it and a cold boot. |
+| P100 fans at 100 % all the time, log says `NO TEMP` | `nvidia-smi` is failing or a P100 is missing. Check `nvidia-smi -L`. **"Driver/library version mismatch"** means the NVIDIA driver was updated without a reboot: reboot (and install `3-fans/51p620-no-nvidia-autoupdate`, §4c step 3b). A P100 that doesn't enumerate usually comes back after reseating it and a cold boot. |
 | P100 fans at 100 %, log says `EMERGENCY` | GPU at ≥ 79 °C. With two fans per card this shouldn't happen. Check that both fans spin, that the pairing is right (`p620_gpu_fan_map.sh`), and that the shroud and filters aren't dusty. |
 | One P100 runs hot while the *other* card's fans ramp | fan cables swapped: run `sudo bash 5-tests/p620_gpu_fan_map.sh` and fix the pairing (§7) |
 | fan6/fan7 show 0 or about 6,000 rpm for a moment | splitter tach glitch (only one fan of each pair reports); harmless |

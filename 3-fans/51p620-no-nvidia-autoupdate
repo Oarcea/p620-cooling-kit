@@ -1,0 +1,20 @@
+// /etc/apt/apt.conf.d/51p620-no-nvidia-autoupdate
+// Keep unattended-upgrades away from the NVIDIA driver on the P620.
+//
+// An automatic driver update replaces nvidia-smi / NVML but cannot reload the kernel module that is
+// already running, so nvidia-smi fails with "Driver/library version mismatch" until the next reboot.
+// p620-fans then sees no GPU temperature and holds both P100 headers at max_duty (NO TEMP failsafe).
+// This happened on 4 Dec 2026 (580.178.04 -> 580.196.07).
+//
+// Update the driver by hand instead, then reboot straight away:
+//   sudo apt update && sudo apt install --only-upgrade 'nvidia-*' 'libnvidia-*' 'xserver-xorg-video-nvidia-*'
+//   sudo reboot
+// Stay on the 580 series: it is the last one that supports the P100 (Pascal).
+//
+// Entries are regular expressions matched from the start of the package name; this list adds to the
+// one in 50unattended-upgrades. Remove this file to allow automatic NVIDIA updates again.
+Unattended-Upgrade::Package-Blacklist {
+    "nvidia-";
+    "libnvidia-";
+    "xserver-xorg-video-nvidia-";
+};
