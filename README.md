@@ -671,10 +671,18 @@ Summary:
 - **Crashes at start (EGL error):** the flatpak NVIDIA GL extension must match the host driver
   version exactly:
   ```bash
-  flatpak install flathub org.freedesktop.Platform.GL.nvidia-580-178-04 org.freedesktop.Platform.GL32.nvidia-580-178-04
+  V=$(nvidia-smi --query-gpu=driver_version --format=csv,noheader | head -1 | tr . -)
+  flatpak --user install flathub org.freedesktop.Platform.GL.nvidia-$V org.freedesktop.Platform.GL32.nvidia-$V
   ```
-  Replace `580-178-04` with your driver version from `nvidia-smi`, with dots turned into dashes.
-  Repeat this after every NVIDIA driver update.
+  Repeat this after every NVIDIA driver update (and the reboot that goes with it, §4c step 3b).
+- **Install** (Ubuntu 26.04, verified 4 Dec 2026 with Mission Center 1.2.0 and driver 580.196.07):
+  ```bash
+  sudo apt install flatpak
+  flatpak --user remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+  flatpak --user install flathub io.missioncenter.MissionCenter
+  ```
+  then the GL command above. The menu entry appears after the next login. Don't also install the
+  `mission-center` snap: both register the same app id, and the second one started is blocked by AppArmor.
 - **Hide its fan pages** (the KDE page is the combined view):
   `flatpak run --command=gsettings io.missioncenter.MissionCenter set io.missioncenter.MissionCenter performance-show-fans false`
 - Mission Center can't attach fan readings to its GPU or CPU pages. That's why the
